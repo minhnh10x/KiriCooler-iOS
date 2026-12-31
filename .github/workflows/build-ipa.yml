@@ -1,0 +1,72 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build KiriCooler.ipa
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release .app for iphoneos
+        run: |
+          xcodebuild \
+            -project KiriCooler.xcodeproj \
+            -scheme KiriCooler \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Package KiriCooler.ipa
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/KiriCooler.app dist/Payload/
+          cd dist
+          zip -r -y ../KiriCooler.ipa Payload
+          cd ..
+          ls -lh KiriCooler.ipa
+
+      - name: Upload KiriCooler.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KiriCooler-IPA
+          path: KiriCooler.ipa
+          retention-days: 90
+
+      - name: Publish GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0-latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" KiriCooler.ipa --clobber
+          else
+            gh release create "$TAG" KiriCooler.ipa \
+              --title "Kiri TH28 Pro Max iOS App (Latest)" \
+              --notes "Bản build tự động file \`KiriCooler.ipa\` (chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**. Tải file \`KiriCooler.ipa\` bên dưới và cài qua **SideStore / AltStore / Sideloadly / ESign**."
+          fi
