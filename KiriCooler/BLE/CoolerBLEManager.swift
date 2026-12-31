@@ -54,6 +54,7 @@ final class CoolerBLEManager: NSObject, ObservableObject {
     private var lastSliderSendTime: TimeInterval = 0
     private var isDraggingFanSlider: Bool = false
     private var isDraggingBrightnessSlider: Bool = false
+    private var isDraggingRGBSpeedSlider: Bool = false
     private var pendingUserActionUntil: TimeInterval = 0
 
     private let lastPeripheralKey = "kiri.lastPeripheralUUID"
@@ -258,35 +259,45 @@ final class CoolerBLEManager: NSObject, ObservableObject {
         triggerHaptic(.light)
         markUserAction()
         if rgbStatus.isLightsOff {
-            let restored = max(1, lastNonZeroBrightness)
+            let restored = rgbStatus.mode.supportsBrightness ? max(1, lastNonZeroBrightness) : 100
             rgbStatus.brightness = restored
-            sendRGBCommand(brightness: restored, mode: rgbStatus.mode, color: rgbStatus.color)
+            sendRGBCommand(brightness: restored, mode: rgbStatus.mode, speed: rgbStatus.speed, color: rgbStatus.color)
         } else {
             if rgbStatus.brightness > 0 {
                 lastNonZeroBrightness = rgbStatus.brightness
             }
             rgbStatus.brightness = 0
-            sendRGBCommand(brightness: 0, mode: rgbStatus.mode, color: rgbStatus.color)
+            sendRGBCommand(brightness: 0, mode: rgbStatus.mode, speed: rgbStatus.speed, color: rgbStatus.color)
         }
     }
 
     func setRGBMode(_ mode: RGBMode) {
         triggerHaptic(.light)
         markUserAction()
-        let brightness = rgbStatus.brightness == 0 ? max(1, lastNonZeroBrightness) : rgbStatus.brightness
+        let brightness: Int
+        if mode.supportsBrightness {
+            brightness = rgbStatus.brightness == 0 ? max(1, lastNonZeroBrightness) : rgbStatus.brightness
+        } else {
+            brightness = 100
+        }
         rgbStatus.mode = mode
         rgbStatus.brightness = brightness
-        sendRGBCommand(brightness: brightness, mode: mode, color: rgbStatus.color)
+        sendRGBCommand(brightness: brightness, mode: mode, speed: rgbStatus.speed, color: rgbStatus.color)
     }
 
     func setRGBColor(_ color: RGBColor) {
         markUserAction()
-        let brightness = rgbStatus.brightness == 0 ? max(1, lastNonZeroBrightness) : rgbStatus.brightness
         let targetMode: RGBMode = rgbStatus.mode.usesCustomColor ? rgbStatus.mode : .singleColor
+        let brightness: Int
+        if targetMode.supportsBrightness {
+            brightness = rgbStatus.brightness == 0 ? max(1, lastNonZeroBrightness) : rgbStatus.brightness
+        } else {
+            brightness = 100
+        }
         rgbStatus.color = color
         rgbStatus.mode = targetMode
         rgbStatus.brightness = brightness
-        sendRGBCommand(brightness: brightness, mode: targetMode, color: color)
+        sendRGBCommand(brightness: brightness, mode: targetMode, speed: rgbStatus.speed, color: color)
     }
 
     func setRGBBrightness(_ brightness: Int, isDragging: Bool = false) {
@@ -301,12 +312,34 @@ final class CoolerBLEManager: NSObject, ObservableObject {
             return
         }
         lastSliderSendTime = now
-        sendRGBCommand(brightness: clamped, mode: rgbStatus.mode, color: rgbStatus.color)
+        sendRGBCommand(brightness: clamped, mode: rgbStatus.mode, speed: rgbStatus.speed, color: rgbStatus.color)
     }
 
     func finishBrightnessDrag(_ brightness: Int) {
         isDraggingBrightnessSlider = false
         setRGBBrightness(brightness, isDragging: false)
+    }
+
+    func setRGBSpeed(_ speed: Int, isDragging: Bool = false) {
+        let clamped = max(1, min(100, speed))
+        isDraggingRGBSpeedSlider = isDragging
+        markUserAction()
+        rgbStatus.speed = clamped
+        if rgbStatus.brightness == 0 {
+            rgbStatus.brightness = 100
+        }
+
+        let now = ProcessInfo.processInfo.systemUptime
+        if isDragging && (now - lastSliderSendTime) < 0.12 {
+            return
+        }
+        lastSliderSendTime = now
+        sendRGBCommand(brightness: rgbStatus.brightness, mode: rgbStatus.mode, speed: clamped, color: rgbStatus.color)
+    }
+
+    func finishRGBSpeedDrag(_ speed: Int) {
+        isDraggingRGBSpeedSlider = false
+        setRGBSpeed(speed, isDragging: false)
     }
 
     func clearLogs() {
@@ -315,9 +348,10 @@ final class CoolerBLEManager: NSObject, ObservableObject {
 
     // MARK: - Low-level Packet TX
 
-    private func sendRGBCommand(brightness: Int, mode: RGBMode, color: RGBColor) {
+    private func sendRGBCommand(brightness: Int, mode: RGBMode, speed: Int, color: RGBColor) {
         let b = UInt8(max(0, min(100, brightness)))
-        var data: [UInt8] = [b, mode.rawValue, 0x01]
+        let s = UInt8(max(1, min(100, speed)))
+        var data: [UInt8] = [b, mode.rawValue, s]
         if mode.usesCustomColor {
             data.append(contentsOf: [color.r, color.g, color.b])
         }
@@ -551,7 +585,7 @@ extension CoolerBLEManager: CBPeripheralDelegate {
 
         case .rgbStatus(let newRGB, let devID):
             deviceID = devID
-            if !inGraceWindow && !isDraggingBrightnessSlider {
+            if !inGraceWindow && !isDraggingBrightnessSlider && !isDraggingRGBSpeedSlider {
                 rgbStatus = newRGB
                 if newRGB.brightness > 0 {
                     lastNonZeroBrightness = newRGB.brightness

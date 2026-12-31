@@ -16,9 +16,9 @@ struct SettingsSheet: View {
             List {
                 Section {
                     Picker("Mốc chuẩn nhanh", selection: $tempOffset) {
-                        Text("-60 (Mặc định)").tag(60)
+                        Text("-64 (Chuẩn)").tag(64)
+                        Text("-60").tag(60)
                         Text("-50").tag(50)
-                        Text("-40").tag(40)
                     }
                     .pickerStyle(.segmented)
 
@@ -52,7 +52,7 @@ struct SettingsSheet: View {
                 } header: {
                     Text("Hiệu chỉnh nhiệt độ")
                 } footer: {
-                    Text("So sánh nhiệt độ trên app với màn hình LED trên thân quạt Kiri TH28. Nếu lệch, chọn mốc -60 / -50 / -40 hoặc chỉnh từng độ bằng nút +/-.")
+                    Text("Mặc định -64 (0x40) đã khớp màn hình LED trên thân quạt Kiri TH28 Pro Max. Bạn có thể tinh chỉnh từng độ bằng nút +/- nếu cần.")
                 }
 
                 Section {

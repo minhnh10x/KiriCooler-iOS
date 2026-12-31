@@ -9,9 +9,11 @@
 - **Bật / Tắt nguồn** và **Tắt đèn không làm phiền**
 - 4 chế độ làm lạnh: **L1 (Thấp)**, **L2 (Trung bình)**, **L3 (Cao)**, **AI Smart**
 - **Thanh trượt tốc độ quạt (`1% – 100%`)** và **Chế độ Ép xung (Overclock)**
-- **6 chế độ đèn LED RGB**: Cầu vồng, Tài lộc, Chiến thắng, Tàu lượn, Nhịp thở, Đơn sắc
-- **Chọn màu RGB tùy ý** + **Thanh trượt độ sáng LED (`1% – 100%`)**
-- Hiệu chỉnh nhiệt độ (`Offset`) trong Cài đặt để khớp 100% với màn hình LED trên thân quạt
+- **6 chế độ đèn LED RGB** chuẩn theo phần cứng:
+  - **Cầu vồng** (không có thanh trượt)
+  - **Tài lộc / Chiến thắng / Tàu lượn / Nhịp thở** (thanh trượt **Tốc độ LED RGB `1% – 100%`**)
+  - **Đơn sắc** (thanh trượt **Độ sáng LED `1% – 100%`** + chọn màu RGB tùy ý)
+- Hiệu chỉnh nhiệt độ mặc định **-64°C (`0x40`)** khớp màn hình LED trên thân quạt (có thể tinh chỉnh thêm trong Cài đặt)
 
 ## Cách tải & cài đặt `.ipa` (không cần máy Mac)
 
@@ -27,9 +29,9 @@
 - **Định dạng gói tin:** `6A <CMD> <6-byte DeviceID> <LEN> 01 <SEQ> <TS_HI> <TS_LO> <DATA...> <CHK>`
   - Checksum `CHK = (0xFF - sum(payload[9..<end-1])) & 0xFF`
 - **Bảng lệnh:**
-  - `0xB1`: Đọc trạng thái quạt (nguồn, chế độ, nhiệt độ, tốc độ quạt, điện áp, công suất W)
+  - `0xB1`: Đọc trạng thái quạt (nguồn, chế độ, nhiệt độ `raw - 64`, tốc độ quạt, điện áp `raw / 10 V`, công suất `W`)
   - `0xB4`: Bật/tắt nguồn (`0x01` / `0x00`)
   - `0xB5`: Đổi chế độ (`0x11` L1, `0x12` L2, `0x13` L3, `0x14` AI, `0x15` Tùy chỉnh)
   - `0xB6`: Tốc độ quạt (`0x01`–`0x64`, 1–100%; Overclock = `0x64`)
-  - `0xB7`: Đèn RGB (`<brightness 0..100> <mode 1..6> 01 [R G B]`; `brightness = 0` là tắt đèn)
-  - `0xB9`: Đọc trạng thái đèn RGB
+  - `0xB7`: Đèn RGB (`<brightness 0..100> <mode 1..6> <speed 1..100> [R G B]`; `brightness = 0` là tắt đèn)
+  - `0xB9`: Đọc trạng thái đèn RGB (`[brightness, mode, speed, R, G, B]`)

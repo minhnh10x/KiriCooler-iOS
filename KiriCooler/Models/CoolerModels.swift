@@ -86,6 +86,21 @@ enum RGBMode: UInt8, CaseIterable, Identifiable, Equatable {
             return false
         }
     }
+
+    /// Modes 0x02..0x05 expose an LED animation speed slider (1..100).
+    var supportsSpeed: Bool {
+        switch self {
+        case .fortune, .victory, .rollercoaster, .breathing:
+            return true
+        case .normalRainbow, .singleColor:
+            return false
+        }
+    }
+
+    /// Only Single Color (0x06) exposes an LED brightness slider (1..100).
+    var supportsBrightness: Bool {
+        self == .singleColor
+    }
 }
 
 struct RGBColor: Equatable {
@@ -136,7 +151,7 @@ struct RGBColor: Equatable {
 struct CoolerStatus: Equatable {
     var isPoweredOn: Bool = false
     var mode: CoolingMode = .aiSmart
-    var tempRaw: UInt8 = 62
+    var tempRaw: UInt8 = 66
     var fanSpeed: Int = 0
     var voltageRaw: UInt8 = 0
     var powerWatts: Int = 0
@@ -158,6 +173,7 @@ struct CoolerStatus: Equatable {
 struct RGBStatus: Equatable {
     var brightness: Int = 100
     var mode: RGBMode = .normalRainbow
+    var speed: Int = 50
     var color: RGBColor = .cyan
     var hasReceivedState: Bool = false
 

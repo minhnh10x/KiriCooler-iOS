@@ -131,11 +131,12 @@ enum KiriProtocol {
             return .status(status, deviceID: deviceID)
 
         case Command.pollRGB.rawValue:
-            // Expected 6 bytes: [brightness, rgbMode, sub(0x01), R, G, B]
+            // Expected 6 bytes: [brightness (0..100), rgbMode (1..6), speed (1..100), R, G, B]
             guard body.count >= 6 else { return nil }
             var rgb = RGBStatus()
             rgb.brightness = min(100, Int(body[0]))
             rgb.mode = RGBMode(rawValue: body[1]) ?? .normalRainbow
+            rgb.speed = max(1, min(100, Int(body[2])))
             rgb.color = RGBColor(r: body[3], g: body[4], b: body[5])
             rgb.hasReceivedState = true
             return .rgbStatus(rgb, deviceID: deviceID)

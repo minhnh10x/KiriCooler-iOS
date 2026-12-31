@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var ble = CoolerBLEManager()
-    @AppStorage("kiri.tempOffset") private var tempOffset: Int = 60
+    @AppStorage("kiri.tempOffset") private var tempOffset: Int = 64
 
     @State private var showScanner = false
     @State private var showSettings = false
@@ -84,6 +84,12 @@ struct ContentView: View {
                         },
                         onBrightnessFinished: { brightness in
                             ble.finishBrightnessDrag(brightness)
+                        },
+                        onSpeedChanged: { speed, dragging in
+                            ble.setRGBSpeed(speed, isDragging: dragging)
+                        },
+                        onSpeedFinished: { speed in
+                            ble.finishRGBSpeedDrag(speed)
                         }
                     )
                 }

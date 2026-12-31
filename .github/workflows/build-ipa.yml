@@ -22,8 +22,16 @@ jobs:
           xcodebuild -version
           sw_vers
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (prebuilt binary)
+        run: |
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip
+          unzip -q xcodegen.zip -d xcodegen_dist
+          chmod +x xcodegen_dist/xcodegen/bin/xcodegen
+          sudo cp xcodegen_dist/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo mkdir -p /usr/local/share/xcodegen
+          sudo cp -R xcodegen_dist/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/
+          rm -rf xcodegen.zip xcodegen_dist
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -63,10 +71,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-latest"
+          NOTES="Bản build mới nhất **v1.1.0** (\`KiriCooler.ipa\`, chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**:
+          - Hiệu chỉnh mặc định nhiệt độ chuẩn **-64°C (0x40)** khớp màn hình LED trên thân quạt
+          - Tách riêng điều khiển LED RGB theo đúng từng chế độ: Cầu vồng (ẩn thanh trượt), Tài lộc / Chiến thắng / Tàu lượn / Nhịp thở (thanh **Tốc độ LED RGB** 1–100%), Đơn sắc (thanh **Độ sáng LED** 1–100% + chọn màu)"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$NOTES"
             gh release upload "$TAG" KiriCooler.ipa --clobber
           else
             gh release create "$TAG" KiriCooler.ipa \
               --title "Kiri TH28 Pro Max iOS App (Latest)" \
-              --notes "Bản build tự động file \`KiriCooler.ipa\` (chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**. Tải file \`KiriCooler.ipa\` bên dưới và cài qua **SideStore / AltStore / Sideloadly / ESign**."
+              --notes "$NOTES"
           fi

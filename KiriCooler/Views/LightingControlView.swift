@@ -7,9 +7,13 @@ struct LightingControlView: View {
     let onSelectColor: (RGBColor) -> Void
     let onBrightnessChanged: (Int, Bool) -> Void
     let onBrightnessFinished: (Int) -> Void
+    let onSpeedChanged: (Int, Bool) -> Void
+    let onSpeedFinished: (Int) -> Void
 
     @State private var localBrightness: Double = 100
     @State private var isDraggingBrightness: Bool = false
+    @State private var localSpeed: Double = 50
+    @State private var isDraggingSpeed: Bool = false
     @State private var pickerColor: Color = .cyan
     @State private var lastColorSendTime: TimeInterval = 0
 
@@ -18,6 +22,19 @@ struct LightingControlView: View {
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12)
     ]
+
+    private var headerBadgeText: String {
+        if rgbStatus.isLightsOff {
+            return "Đang tắt đèn"
+        }
+        if rgbStatus.mode.supportsSpeed {
+            return "\(rgbStatus.mode.title) · Tốc độ \(Int(localSpeed.rounded()))%"
+        }
+        if rgbStatus.mode.supportsBrightness {
+            return "\(rgbStatus.mode.title) · Sáng \(Int(localBrightness.rounded()))%"
+        }
+        return rgbStatus.mode.title
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -28,15 +45,9 @@ struct LightingControlView: View {
 
                 Spacer()
 
-                if rgbStatus.isLightsOff {
-                    Text("Đang tắt đèn")
-                        .font(.caption.weight(.medium))
-                        .foregroundColor(.secondary)
-                } else {
-                    Text("\(rgbStatus.mode.title) · \(Int(localBrightness.rounded()))%")
-                        .font(.caption.weight(.medium))
-                        .foregroundColor(.accentColor)
-                }
+                Text(headerBadgeText)
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(rgbStatus.isLightsOff ? .secondary : .accentColor)
             }
 
             LazyVGrid(columns: columns, spacing: 14) {
@@ -73,51 +84,103 @@ struct LightingControlView: View {
                 }
             }
 
-            Divider()
+            // LED Speed slider: shown ONLY for Tài lộc (0x02), Chiến thắng (0x03), Tàu lượn (0x04), Nhịp thở (0x05)
+            if rgbStatus.mode.supportsSpeed {
+                Divider()
 
-            // LED Brightness slider
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Độ sáng đèn")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text(rgbStatus.isLightsOff ? "0%" : "\(Int(localBrightness.rounded()))%")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Tốc độ LED RGB")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(Int(localSpeed.rounded()))%")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondary)
+                            .monospacedDigit()
+                    }
 
-                HStack(spacing: 12) {
-                    Image(systemName: "sun.min")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 12) {
+                        Image(systemName: "tortoise.fill")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
 
-                    Slider(
-                        value: Binding(
-                            get: { localBrightness },
-                            set: { newVal in
-                                localBrightness = newVal
-                                if isDraggingBrightness {
-                                    onBrightnessChanged(Int(newVal.rounded()), true)
+                        Slider(
+                            value: Binding(
+                                get: { localSpeed },
+                                set: { newVal in
+                                    localSpeed = newVal
+                                    if isDraggingSpeed {
+                                        onSpeedChanged(Int(newVal.rounded()), true)
+                                    }
+                                }
+                            ),
+                            in: 1...100,
+                            step: 1,
+                            onEditingChanged: { editing in
+                                isDraggingSpeed = editing
+                                if !editing {
+                                    onSpeedFinished(Int(localSpeed.rounded()))
                                 }
                             }
-                        ),
-                        in: 1...100,
-                        step: 1,
-                        onEditingChanged: { editing in
-                            isDraggingBrightness = editing
-                            if !editing {
-                                onBrightnessFinished(Int(localBrightness.rounded()))
-                            }
-                        }
-                    )
-                    .tint(.yellow)
-                    .disabled(!isEnabled)
+                        )
+                        .tint(.accentColor)
+                        .disabled(!isEnabled)
 
-                    Image(systemName: "sun.max.fill")
-                        .font(.subheadline)
-                        .foregroundColor(.yellow)
+                        Image(systemName: "hare.fill")
+                            .font(.subheadline)
+                            .foregroundColor(.accentColor)
+                    }
+                }
+            }
+
+            // LED Brightness slider: shown ONLY for Đơn sắc (0x06)
+            if rgbStatus.mode.supportsBrightness {
+                Divider()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Độ sáng đèn LED")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text(rgbStatus.isLightsOff ? "0%" : "\(Int(localBrightness.rounded()))%")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.secondary)
+                            .monospacedDigit()
+                    }
+
+                    HStack(spacing: 12) {
+                        Image(systemName: "sun.min")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+
+                        Slider(
+                            value: Binding(
+                                get: { localBrightness },
+                                set: { newVal in
+                                    localBrightness = newVal
+                                    if isDraggingBrightness {
+                                        onBrightnessChanged(Int(newVal.rounded()), true)
+                                    }
+                                }
+                            ),
+                            in: 1...100,
+                            step: 1,
+                            onEditingChanged: { editing in
+                                isDraggingBrightness = editing
+                                if !editing {
+                                    onBrightnessFinished(Int(localBrightness.rounded()))
+                                }
+                            }
+                        )
+                        .tint(.yellow)
+                        .disabled(!isEnabled)
+
+                        Image(systemName: "sun.max.fill")
+                            .font(.subheadline)
+                            .foregroundColor(.yellow)
+                    }
                 }
             }
 
@@ -176,11 +239,17 @@ struct LightingControlView: View {
         .opacity(isEnabled ? 1.0 : 0.55)
         .onAppear {
             localBrightness = Double(max(1, rgbStatus.brightness))
+            localSpeed = Double(max(1, rgbStatus.speed))
             pickerColor = rgbStatus.color.swiftUIColor
         }
         .onChange(of: rgbStatus.brightness) { newVal in
             if !isDraggingBrightness && newVal > 0 {
                 localBrightness = Double(newVal)
+            }
+        }
+        .onChange(of: rgbStatus.speed) { newVal in
+            if !isDraggingSpeed {
+                localSpeed = Double(max(1, newVal))
             }
         }
         .onChange(of: rgbStatus.color) { newColor in
