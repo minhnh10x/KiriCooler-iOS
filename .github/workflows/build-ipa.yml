@@ -11,15 +11,21 @@ permissions:
 jobs:
   build:
     name: Build KiriCooler.ipa
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode
+      - name: Select Xcode 26 (iOS 26 SDK for Liquid Glass)
         run: |
+          ls -d /Applications/Xcode*.app
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
           xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
           sw_vers
 
       - name: Install XcodeGen (prebuilt binary)
@@ -71,14 +77,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-latest"
-          NOTES="Bản build mới nhất **v1.1.0** (\`KiriCooler.ipa\`, chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**:
-          - Hiệu chỉnh mặc định nhiệt độ chuẩn **-64°C (0x40)** khớp màn hình LED trên thân quạt
-          - Tách riêng điều khiển LED RGB theo đúng từng chế độ: Cầu vồng (ẩn thanh trượt), Tài lộc / Chiến thắng / Tàu lượn / Nhịp thở (thanh **Tốc độ LED RGB** 1–100%), Đơn sắc (thanh **Độ sáng LED** 1–100% + chọn màu)"
+          NOTES="Bản build mới nhất **v2.0.0 — iOS 26 Liquid Glass** (\`KiriCooler.ipa\`, chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**:
+          - Nâng cấp toàn diện giao diện **Liquid Glass native của iOS 26+** (\`GlassEffectContainer\`, \`.glassEffect\`, \`.buttonStyle(.glass)\`) biên dịch trực tiếp với **Xcode 26 / iOS 26 SDK** cùng nền chuyển sắc nhiệt động
+          - Thêm tùy chọn chế độ **Sáng / Tối / Theo thiết bị** ngay trên thanh công cụ và trong Cài đặt
+          - Chuẩn nhiệt độ mặc định **-64°C (0x40)** và điều khiển tốc độ/độ sáng LED RGB chính xác theo từng chế độ"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes "$NOTES"
+            gh release edit "$TAG" --title "Kiri TH28 Pro Max iOS App v2.0.0 (Liquid Glass)" --notes "$NOTES"
             gh release upload "$TAG" KiriCooler.ipa --clobber
           else
             gh release create "$TAG" KiriCooler.ipa \
-              --title "Kiri TH28 Pro Max iOS App (Latest)" \
+              --title "Kiri TH28 Pro Max iOS App v2.0.0 (Liquid Glass)" \
               --notes "$NOTES"
           fi

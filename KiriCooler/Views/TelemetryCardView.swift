@@ -12,7 +12,7 @@ struct TelemetryCardView: View {
     private var tempAccentColor: Color {
         guard isConnected && status.hasReceivedTelemetry else { return .secondary }
         if currentTemp <= 0 {
-            return Color(red: 0.25, green: 0.78, blue: 1.0)
+            return Color(red: 0.22, green: 0.82, blue: 1.0)
         } else if currentTemp <= 12 {
             return .cyan
         } else if currentTemp <= 22 {
@@ -27,7 +27,7 @@ struct TelemetryCardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 18) {
             HStack {
                 Label("Thông số hoạt động", systemImage: "thermometer.snowflake")
                     .font(.subheadline.weight(.semibold))
@@ -37,12 +37,11 @@ struct TelemetryCardView: View {
 
                 if isConnected && status.hasReceivedTelemetry && status.voltageRaw > 0 {
                     Text(String(format: "%.1fV PD", status.inputVoltage))
-                        .font(.caption.weight(.medium))
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color(.tertiarySystemFill))
-                        .clipShape(Capsule())
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.primary.opacity(0.85))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .liquidGlassCapsule()
                 }
             }
 
@@ -50,12 +49,14 @@ struct TelemetryCardView: View {
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(isConnected && status.hasReceivedTelemetry ? "\(currentTemp)" : "--")
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .font(.system(size: 50, weight: .bold, design: .rounded))
                             .foregroundColor(tempAccentColor)
                             .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: currentTemp)
                         Text("°C")
                             .font(.title3.weight(.semibold))
-                            .foregroundColor(tempAccentColor.opacity(0.8))
+                            .foregroundColor(tempAccentColor.opacity(0.85))
                     }
                     Text("Nhiệt độ hiện tại")
                         .font(.caption)
@@ -64,14 +65,17 @@ struct TelemetryCardView: View {
                 .frame(maxWidth: .infinity)
 
                 Divider()
-                    .frame(height: 54)
+                    .frame(height: 56)
+                    .opacity(0.5)
 
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(isConnected && status.hasReceivedTelemetry ? "\(status.powerWatts)" : "--")
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .font(.system(size: 50, weight: .bold, design: .rounded))
                             .foregroundColor(status.powerWatts >= 28 ? .orange : .primary)
                             .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: status.powerWatts)
                         Text("W")
                             .font(.title3.weight(.semibold))
                             .foregroundColor(.secondary)
@@ -87,8 +91,8 @@ struct TelemetryCardView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color(.tertiarySystemFill))
-                            .frame(height: 6)
+                            .fill(Color.primary.opacity(0.10))
+                            .frame(height: 7)
 
                         Capsule()
                             .fill(
@@ -98,15 +102,15 @@ struct TelemetryCardView: View {
                                     endPoint: .trailing
                                 )
                             )
-                            .frame(width: max(6, geo.size.width * powerFraction), height: 6)
-                            .animation(.easeOut(duration: 0.3), value: powerFraction)
+                            .frame(width: max(8, geo.size.width * powerFraction), height: 7)
+                            .shadow(color: (status.powerWatts >= 28 ? Color.orange : Color.cyan).opacity(0.45), radius: 6)
+                            .animation(.easeOut(duration: 0.35), value: powerFraction)
                     }
                 }
-                .frame(height: 6)
+                .frame(height: 7)
             }
         }
-        .padding(18)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(20)
+        .liquidGlassCard(cornerRadius: 28)
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @ObservedObject var ble: CoolerBLEManager
     @Binding var tempOffset: Int
+    @AppStorage("kiri.appearance") private var appearanceRaw: String = AppAppearance.system.rawValue
     @Environment(\.dismiss) private var dismiss
 
     private static let timeFormatter: DateFormatter = {
@@ -14,6 +15,19 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Picker("Chế độ giao diện", selection: $appearanceRaw) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Text(option.title).tag(option.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Giao diện")
+                } footer: {
+                    Text("Chọn chế độ Sáng, Tối hoặc tự động theo cài đặt của iPhone. Liquid Glass tự động điều chỉnh ánh sáng và độ tương phản theo giao diện.")
+                }
+
                 Section {
                     Picker("Mốc chuẩn nhanh", selection: $tempOffset) {
                         Text("-64 (Chuẩn)").tag(64)
