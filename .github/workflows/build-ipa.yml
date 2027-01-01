@@ -71,15 +71,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0-latest"
-          NOTES="Bản build mới nhất **v2.0.1** (\`KiriCooler.ipa\`, chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**:
-          - Khôi phục giao diện iOS truyền thống gọn gàng như bản v1.1.0
-          - Giữ lại tùy chọn chế độ **Sáng / Tối / Theo thiết bị** ngay trên thanh công cụ và trong Cài đặt
-          - Chuẩn nhiệt độ mặc định **-64°C (0x40)** và điều khiển tốc độ/độ sáng LED RGB chính xác theo từng chế độ"
+          NOTES="Bản build mới nhất **v2.1.0** (\`KiriCooler.ipa\`, chưa ký) cho quạt tản nhiệt **Kiri TH28 Pro Max**:
+          - Thiết kế lại màn hình **Cài đặt** trực quan, gọn gàng hơn (thẻ chọn giao diện Sáng / Tối / Theo thiết bị có hình minh họa, bỏ phần Nhật ký gói tin BLE thừa ở dưới)
+          - Đơn giản hóa mục **Hiệu chỉnh nhiệt độ** sang dạng bù trừ thân thiện (\`Chuẩn 0°C\`, tăng/giảm từng độ + đặt lại nhanh)
+          - Giao diện chính gọn gàng truyền thống, điều khiển tốc độ/độ sáng LED RGB chuẩn theo từng chế độ"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "Kiri TH28 Pro Max iOS App v2.0.1" --notes "$NOTES"
+            gh release edit "$TAG" --title "Kiri TH28 Pro Max iOS App v2.1.0" --notes "$NOTES"
             gh release upload "$TAG" KiriCooler.ipa --clobber
           else
             gh release create "$TAG" KiriCooler.ipa \
-              --title "Kiri TH28 Pro Max iOS App v2.0.1" \
+              --title "Kiri TH28 Pro Max iOS App v2.1.0" \
               --notes "$NOTES"
           fi
