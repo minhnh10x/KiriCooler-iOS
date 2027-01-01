@@ -4,7 +4,6 @@
 
 ## Tính năng
 
-- Giao diện **Liquid Glass chuẩn native iOS 26+** (`GlassEffectContainer`, `.glassEffect`, `.buttonStyle(.glass)`) kết hợp nền chuyển sắc nhiệt động (hỗ trợ fallback đẹp mắt trên iOS 16–18)
 - Tùy chọn chế độ **Sáng / Tối / Theo thiết bị** ngay trên thanh công cụ và trong Cài đặt
 - Kết nối trực tiếp BLE (Nordic UART Service), hỗ trợ tự động kết nối lại khi mở app
 - Hiển thị **nhiệt độ (`°C`)**, **công suất (`W`)** và **điện áp USB-PD (`V`)** thời gian thực

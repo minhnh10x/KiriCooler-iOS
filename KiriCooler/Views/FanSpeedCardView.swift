@@ -22,12 +22,9 @@ struct FanSpeedCardView: View {
                 Spacer()
 
                 Text(isManualMode ? "\(Int(localSpeed.rounded()))%" : "Theo chế độ")
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(isManualMode ? (isOverclockOn ? .orange : .accentColor) : .secondary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(isManualMode ? .accentColor : .secondary)
                     .monospacedDigit()
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .liquidGlassCapsule(tint: isOverclockOn ? .orange.opacity(0.22) : nil)
             }
 
             HStack(spacing: 12) {
@@ -63,7 +60,6 @@ struct FanSpeedCardView: View {
             }
 
             Divider()
-                .opacity(0.5)
 
             Toggle(isOn: Binding(
                 get: { isOverclockOn },
@@ -89,12 +85,9 @@ struct FanSpeedCardView: View {
             .disabled(!isEnabled)
         }
         .padding(18)
-        .liquidGlassCard(
-            cornerRadius: 26,
-            tint: isOverclockOn ? .orange.opacity(0.18) : nil
-        )
-        .opacity(isEnabled ? 1.0 : 0.6)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isOverclockOn)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .opacity(isEnabled ? 1.0 : 0.55)
         .onAppear {
             localSpeed = Double(max(1, currentSpeed))
         }

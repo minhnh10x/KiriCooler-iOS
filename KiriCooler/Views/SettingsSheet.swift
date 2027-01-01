@@ -25,7 +25,7 @@ struct SettingsSheet: View {
                 } header: {
                     Text("Giao diện")
                 } footer: {
-                    Text("Chọn chế độ Sáng, Tối hoặc tự động theo cài đặt của iPhone. Liquid Glass tự động điều chỉnh ánh sáng và độ tương phản theo giao diện.")
+                    Text("Chọn chế độ Sáng, Tối hoặc tự động theo cài đặt của iPhone.")
                 }
 
                 Section {

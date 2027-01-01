@@ -18,99 +18,90 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                ThermalAmbientBackdrop(
-                    isConnected: isConnected,
-                    isPoweredOn: ble.coolerStatus.isPoweredOn,
-                    temperatureC: ble.coolerStatus.temperatureCelsius(offset: tempOffset),
-                    isOverclock: ble.coolerStatus.isOverclockActive,
-                    rgbStatus: ble.rgbStatus
-                )
+            ScrollView {
+                VStack(spacing: 16) {
+                    connectionBanner
 
-                ScrollView {
-                    VStack(spacing: 16) {
-                        connectionBanner
-
-                        if let err = ble.lastError {
-                            HStack(spacing: 10) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.orange)
-                                Text(err)
-                                    .font(.caption)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                Button {
-                                    ble.lastError = nil
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.caption2.bold())
-                                        .foregroundColor(.secondary)
-                                }
+                    if let err = ble.lastError {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text(err)
+                                .font(.caption)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Button {
+                                ble.lastError = nil
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption2.bold())
+                                    .foregroundColor(.secondary)
                             }
-                            .padding(14)
-                            .liquidGlassCard(cornerRadius: 18, tint: .orange.opacity(0.22))
                         }
-
-                        quickToggleRow
-
-                        TelemetryCardView(
-                            status: ble.coolerStatus,
-                            tempOffset: tempOffset,
-                            isConnected: isConnected
-                        )
-
-                        ModeControlView(
-                            activeMode: ble.coolerStatus.mode,
-                            isEnabled: isConnected && ble.coolerStatus.isPoweredOn,
-                            onSelect: { mode in
-                                ble.setCoolingMode(mode)
-                            }
-                        )
-
-                        FanSpeedCardView(
-                            currentSpeed: ble.coolerStatus.fanSpeed,
-                            isManualMode: ble.coolerStatus.mode == .manual,
-                            isOverclockOn: ble.coolerStatus.isOverclockActive,
-                            isEnabled: isConnected && ble.coolerStatus.isPoweredOn,
-                            onSpeedChanged: { speed, dragging in
-                                ble.setFanSpeed(speed, isDragging: dragging)
-                            },
-                            onSpeedFinished: { speed in
-                                ble.finishFanSpeedDrag(speed)
-                            },
-                            onOverclockToggled: { enabled in
-                                ble.setOverclock(enabled)
-                            }
-                        )
-
-                        LightingControlView(
-                            rgbStatus: ble.rgbStatus,
-                            isEnabled: isConnected,
-                            onSelectMode: { mode in
-                                ble.setRGBMode(mode)
-                            },
-                            onSelectColor: { color in
-                                ble.setRGBColor(color)
-                            },
-                            onBrightnessChanged: { brightness, dragging in
-                                ble.setRGBBrightness(brightness, isDragging: dragging)
-                            },
-                            onBrightnessFinished: { brightness in
-                                ble.finishBrightnessDrag(brightness)
-                            },
-                            onSpeedChanged: { speed, dragging in
-                                ble.setRGBSpeed(speed, isDragging: dragging)
-                            },
-                            onSpeedFinished: { speed in
-                                ble.finishRGBSpeedDrag(speed)
-                            }
-                        )
+                        .padding(12)
+                        .background(Color.orange.opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+
+                    quickToggleRow
+
+                    TelemetryCardView(
+                        status: ble.coolerStatus,
+                        tempOffset: tempOffset,
+                        isConnected: isConnected
+                    )
+
+                    ModeControlView(
+                        activeMode: ble.coolerStatus.mode,
+                        isEnabled: isConnected && ble.coolerStatus.isPoweredOn,
+                        onSelect: { mode in
+                            ble.setCoolingMode(mode)
+                        }
+                    )
+
+                    FanSpeedCardView(
+                        currentSpeed: ble.coolerStatus.fanSpeed,
+                        isManualMode: ble.coolerStatus.mode == .manual,
+                        isOverclockOn: ble.coolerStatus.isOverclockActive,
+                        isEnabled: isConnected && ble.coolerStatus.isPoweredOn,
+                        onSpeedChanged: { speed, dragging in
+                            ble.setFanSpeed(speed, isDragging: dragging)
+                        },
+                        onSpeedFinished: { speed in
+                            ble.finishFanSpeedDrag(speed)
+                        },
+                        onOverclockToggled: { enabled in
+                            ble.setOverclock(enabled)
+                        }
+                    )
+
+                    LightingControlView(
+                        rgbStatus: ble.rgbStatus,
+                        isEnabled: isConnected,
+                        onSelectMode: { mode in
+                            ble.setRGBMode(mode)
+                        },
+                        onSelectColor: { color in
+                            ble.setRGBColor(color)
+                        },
+                        onBrightnessChanged: { brightness, dragging in
+                            ble.setRGBBrightness(brightness, isDragging: dragging)
+                        },
+                        onBrightnessFinished: { brightness in
+                            ble.finishBrightnessDrag(brightness)
+                        },
+                        onSpeedChanged: { speed, dragging in
+                            ble.setRGBSpeed(speed, isDragging: dragging)
+                        },
+                        onSpeedFinished: { speed in
+                            ble.finishRGBSpeedDrag(speed)
+                        }
+                    )
                 }
-                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Kiri TH28")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -157,10 +148,13 @@ struct ContentView: View {
 
     private var connectionBanner: some View {
         HStack(spacing: 12) {
-            Image(systemName: isConnected ? "cpu.fill" : "antenna.radiowaves.left.and.right")
-                .foregroundColor(statusColor)
-                .frame(width: 42, height: 42)
-                .liquidGlassCircle(tint: statusColor.opacity(0.25), interactive: false)
+            ZStack {
+                Circle()
+                    .fill(statusColor.opacity(0.16))
+                    .frame(width: 40, height: 40)
+                Image(systemName: isConnected ? "cpu.fill" : "antenna.radiowaves.left.and.right")
+                    .foregroundColor(statusColor)
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(isConnected ? ble.connectedDeviceName : "Kiri TH28 Pro Max")
@@ -170,7 +164,6 @@ struct ContentView: View {
                     Circle()
                         .fill(statusColor)
                         .frame(width: 8, height: 8)
-                        .shadow(color: statusColor.opacity(0.6), radius: 4)
                     Text(ble.connectionState.statusText)
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -184,105 +177,113 @@ struct ContentView: View {
                     ble.disconnect()
                 }
                 .font(.caption.weight(.semibold))
-                .tint(.red)
-                .adaptiveGlassButton(prominent: false)
-                .controlSize(.small)
+                .foregroundColor(.red)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.red.opacity(0.12))
+                .clipShape(Capsule())
             } else {
-                Button("Kết nối") {
+                Button {
                     showScanner = true
+                } label: {
+                    Text("Kết nối")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(Color.accentColor)
+                        .clipShape(Capsule())
                 }
-                .font(.caption.weight(.semibold))
-                .adaptiveGlassButton(prominent: true)
-                .controlSize(.small)
             }
         }
         .padding(14)
-        .liquidGlassCard(cornerRadius: 24)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private var quickToggleRow: some View {
-        AdaptiveGlassContainer(spacing: 12) {
-            HStack(spacing: 12) {
-                // Power button
-                let powerOn = isConnected && ble.coolerStatus.isPoweredOn
-                Button {
-                    ble.setPower(!ble.coolerStatus.isPoweredOn)
-                } label: {
-                    HStack(spacing: 12) {
+        HStack(spacing: 12) {
+            // Power button
+            Button {
+                ble.setPower(!ble.coolerStatus.isPoweredOn)
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                isConnected && ble.coolerStatus.isPoweredOn
+                                    ? Color.accentColor
+                                    : Color(.tertiarySystemFill)
+                            )
+                            .frame(width: 44, height: 44)
                         Image(systemName: "power")
                             .font(.title3.weight(.semibold))
-                            .foregroundColor(powerOn ? .white : .primary)
-                            .frame(width: 44, height: 44)
-                            .liquidGlassCircle(
-                                tint: powerOn ? .accentColor : nil,
-                                interactive: false
+                            .foregroundColor(
+                                isConnected && ble.coolerStatus.isPoweredOn ? .white : .primary
                             )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Nguồn")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.primary)
-                            Text(isConnected ? (powerOn ? "Đang chạy" : "Đã tắt") : "Chờ kết nối")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-
-                        Spacer(minLength: 0)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
-                    .liquidGlassCard(
-                        cornerRadius: 22,
-                        tint: powerOn ? .accentColor.opacity(0.18) : nil,
-                        interactive: true
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(!isConnected)
-                .opacity(isConnected ? 1.0 : 0.65)
 
-                // Lights Off / Do Not Disturb button
-                let dndOn = isConnected && ble.rgbStatus.isLightsOff
-                Button {
-                    ble.toggleLightsOff()
-                } label: {
-                    HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Nguồn")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.primary)
+                        Text(isConnected ? (ble.coolerStatus.isPoweredOn ? "Đang chạy" : "Đã tắt") : "Chờ kết nối")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(!isConnected)
+            .opacity(isConnected ? 1.0 : 0.6)
+
+            // Lights Off / Do Not Disturb button
+            Button {
+                ble.toggleLightsOff()
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                isConnected && ble.rgbStatus.isLightsOff
+                                    ? Color.indigo
+                                    : Color(.tertiarySystemFill)
+                            )
+                            .frame(width: 44, height: 44)
                         Image(systemName: "moon.stars.fill")
                             .font(.title3.weight(.semibold))
-                            .foregroundColor(dndOn ? .white : .primary)
-                            .frame(width: 44, height: 44)
-                            .liquidGlassCircle(
-                                tint: dndOn ? .indigo : nil,
-                                interactive: false
+                            .foregroundColor(
+                                isConnected && ble.rgbStatus.isLightsOff ? .white : .primary
                             )
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Tắt đèn")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.primary)
-                            Text(isConnected ? (dndOn ? "Đang bật" : "Không làm phiền") : "Chờ kết nối")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 0)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
-                    .liquidGlassCard(
-                        cornerRadius: 22,
-                        tint: dndOn ? .indigo.opacity(0.22) : nil,
-                        interactive: true
-                    )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tắt đèn")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(.primary)
+                        Text(isConnected ? (ble.rgbStatus.isLightsOff ? "Đang bật" : "Không làm phiền") : "Chờ kết nối")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .disabled(!isConnected)
-                .opacity(isConnected ? 1.0 : 0.65)
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
+            .buttonStyle(.plain)
+            .disabled(!isConnected)
+            .opacity(isConnected ? 1.0 : 0.6)
         }
-        .animation(.spring(response: 0.32, dampingFraction: 0.85), value: ble.coolerStatus.isPoweredOn)
-        .animation(.spring(response: 0.32, dampingFraction: 0.85), value: ble.rgbStatus.isLightsOff)
     }
 
     private var statusColor: Color {
